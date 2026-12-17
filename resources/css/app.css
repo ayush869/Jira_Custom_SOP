@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+
+@source '../**/*.blade.php';
+@source '../**/*.vue';
+@source '../**/*.js';
+
+@layer components {
+    .btn { @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50; }
+    .btn-primary { @apply bg-blue-600 text-white hover:bg-blue-700; }
+    .btn-light { @apply bg-slate-100 text-slate-700 hover:bg-slate-200; }
+    .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+    .btn-sm { @apply px-2 py-1 text-xs; }
+    .input { @apply w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100; }
+    .label { @apply mb-1 block text-xs font-semibold tracking-wide text-slate-500 uppercase; }
+    .card { @apply rounded-lg border border-slate-200 bg-white; }
+    .badge { @apply inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap uppercase; }
+    .error { @apply mt-1 text-xs text-red-600; }
+    .link { @apply text-blue-600 hover:underline; }
+}

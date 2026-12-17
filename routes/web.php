@@ -1,0 +1,93 @@
+<?php
+
+use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CommentController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\IssueController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\SprintController;
+use App\Http\Controllers\StatusController;
+use App\Http\Controllers\TeamController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->controller(AuthController::class)->group(function () {
+    Route::get('login', 'loginForm')->name('login');
+    Route::post('login', 'login');
+    Route::get('register', 'registerForm')->name('register');
+    Route::post('register', 'register');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::controller(AuthController::class)->group(function () {
+        Route::post('logout', 'logout')->name('logout');
+        Route::get('profile', 'profile')->name('profile');
+        Route::put('profile', 'updateProfile')->name('profile.update');
+    });
+
+    Route::post('teams/join', [TeamController::class, 'join'])->name('teams.join');
+    Route::resource('teams', TeamController::class)->except(['create', 'edit']);
+    Route::controller(TeamController::class)->prefix('teams/{team}')->name('teams.')->group(function () {
+        Route::post('leave', 'leave')->name('leave');
+        Route::post('code', 'regenerateCode')->name('code');
+        Route::put('members/{user}', 'updateMember')->name('members.update');
+        Route::delete('members/{user}', 'removeMember')->name('members.destroy');
+    });
+
+    Route::controller(InvitationController::class)->name('invitations.')->group(function () {
+        Route::post('teams/{team}/invitations', 'store')->name('store');
+        Route::post('invitations/{invitation}/accept', 'accept')->name('accept');
+        Route::post('invitations/{invitation}/decline', 'decline')->name('decline');
+        Route::delete('invitations/{invitation}', 'destroy')->name('destroy');
+    });
+
+    Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
+    Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
+    Route::controller(ProjectController::class)->prefix('projects/{project}')->name('projects.')->group(function () {
+        Route::get('/', 'board')->name('board');
+        Route::get('backlog', 'backlog')->name('backlog');
+        Route::get('settings', 'settings')->name('settings');
+        Route::get('meta', 'meta')->name('meta');
+        Route::put('/', 'update')->name('update');
+        Route::delete('/', 'destroy')->name('destroy');
+    });
+
+    Route::controller(StatusController::class)->name('statuses.')->group(function () {
+        Route::post('projects/{project}/statuses', 'store')->name('store');
+        Route::put('statuses/{status}', 'update')->name('update');
+        Route::delete('statuses/{status}', 'destroy')->name('destroy');
+    });
+
+    Route::controller(SprintController::class)->name('sprints.')->group(function () {
+        Route::post('projects/{project}/sprints', 'store')->name('store');
+        Route::put('sprints/{sprint}', 'update')->name('update');
+        Route::post('sprints/{sprint}/start', 'start')->name('start');
+        Route::post('sprints/{sprint}/complete', 'complete')->name('complete');
+        Route::delete('sprints/{sprint}', 'destroy')->name('destroy');
+    });
+
+    Route::post('issues/move', [IssueController::class, 'move'])->name('issues.move');
+    Route::resource('issues', IssueController::class)->except(['create', 'edit']);
+
+    Route::controller(CommentController::class)->name('comments.')->group(function () {
+        Route::post('issues/{issue}/comments', 'store')->name('store');
+        Route::put('comments/{comment}', 'update')->name('update');
+        Route::delete('comments/{comment}', 'destroy')->name('destroy');
+    });
+
+    Route::controller(AttachmentController::class)->name('attachments.')->group(function () {
+        Route::post('issues/{issue}/attachments', 'store')->name('store');
+        Route::get('attachments/{attachment}', 'show')->name('show');
+        Route::delete('attachments/{attachment}', 'destroy')->name('destroy');
+    });
+
+    Route::controller(NotificationController::class)->name('notifications.')->group(function () {
+        Route::get('notifications', 'index')->name('index');
+        Route::post('notifications/read-all', 'readAll')->name('readAll');
+        Route::get('notifications/{notification}', 'open')->name('open');
+    });
+});
