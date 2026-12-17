@@ -34,7 +34,7 @@ const saveFilter = () => router.post(route('filters.store'), { name: filterName.
     ...opts, onSuccess: () => { filterName.value = ''; menu.value = false; },
 });
 const applyFilter = (s) => { menu.value = false; Object.assign(f, blank, props.project ? { project_id: String(props.project.id) } : {}, s.query); };
-const removeFilter = (s) => confirmed(`Delete the "${s.name}" filter?`) && router.delete(route('filters.destroy', s.id), opts);
+const removeFilter = (s) => confirmed(`Delete the "${s.name}" filter?`).then((ok) => ok && router.delete(route('filters.destroy', s.id), opts));
 
 const selected = ref([]);
 watch(() => props.issues, () => (selected.value = []));
@@ -46,7 +46,7 @@ const bulkSet = (field, e) => {
     e.target.value = '';
     if (v !== '') bulk('update', { [field]: v === 'null' ? null : v });
 };
-const bulkDelete = () => confirmed(`Move ${selected.value.length} issue(s) to trash?`) && bulk('delete');
+const bulkDelete = () => confirmed(`Move ${selected.value.length} issue(s) to trash?`).then((ok) => ok && bulk('delete'));
 </script>
 
 <template>

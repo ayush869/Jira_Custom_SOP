@@ -1,8 +1,29 @@
-import { reactive } from 'vue';
+import { onMounted, onUnmounted, reactive } from 'vue';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 
-export const ui = reactive({ create: false, defaults: {}, issueId: null });
+export const ui = reactive({ create: false, defaults: {}, issueId: null, confirm: null, toast: null });
+
+const layers = [];
+document.addEventListener('keydown', (e) => {
+    const top = layers.at(-1);
+    if (e.key !== 'Escape' || !top || e.defaultPrevented) return;
+    if (top.skipInputs && e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault();
+    top.close();
+});
+export function useLayer(close, options = {}) {
+    const layer = { close, ...options };
+    onMounted(() => layers.push(layer));
+    onUnmounted(() => layers.splice(layers.indexOf(layer), 1));
+}
+
+export function notify(msg, error = false) {
+    const id = Date.now() + Math.random();
+    ui.toast = { msg, error, id };
+    setTimeout(() => ui.toast?.id === id && (ui.toast = null), error ? 6000 : 4000);
+}
+export const firstError = (errors) => Object.values(errors ?? {}).flat()[0];
 
 export const openCreate = (defaults = {}) => Object.assign(ui, { create: true, defaults });
 
@@ -31,7 +52,10 @@ export function ago(d) {
 
 export const isOverdue = (issue) => issue.due_date && issue.status?.category !== 'done' && new Date(issue.due_date) < new Date(new Date().toDateString());
 
-export const confirmed = (msg) => window.confirm(msg);
+export const confirmed = (message, options = {}) => new Promise((resolve) => {
+    ui.confirm?.resolve(false);
+    ui.confirm = { message, title: 'Are you sure?', confirmText: 'Confirm', danger: true, ...options, resolve };
+});
 
 export const clean = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== '' && v != null));
 

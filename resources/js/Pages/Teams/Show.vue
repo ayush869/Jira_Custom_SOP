@@ -18,13 +18,16 @@ const edit = useForm({ name: props.team.name, description: props.team.descriptio
 const invite = useForm({ email: '', role: 'member' });
 const opts = { preserveScroll: true, preserveState: true };
 
-const setRole = (m, role) => {
-    if (role === 'owner' && !confirmed(`Transfer ownership to ${m.name}? You will become an admin.`)) return;
+const setRole = async (m, role, el) => {
+    if (role === 'owner' && !(await confirmed(`Transfer ownership to ${m.name}? You will become an admin.`, { title: 'Transfer ownership', confirmText: 'Transfer' }))) {
+        el.value = m.role;
+        return;
+    }
     router.put(route('teams.members.update', [props.team.id, m.id]), { role }, opts);
 };
-const remove = (m) => confirmed(`Remove ${m.name} from ${props.team.name}?`) && router.delete(route('teams.members.destroy', [props.team.id, m.id]), opts);
-const leave = () => confirmed(`Leave ${props.team.name}?`) && router.post(route('teams.leave', props.team.id));
-const destroy = () => confirmed(`Delete ${props.team.name} with all its projects and issues? This can't be undone.`) && router.delete(route('teams.destroy', props.team.id));
+const remove = (m) => confirmed(`Remove ${m.name} from ${props.team.name}?`).then((ok) => ok && router.delete(route('teams.members.destroy', [props.team.id, m.id]), opts));
+const leave = () => confirmed(`Leave ${props.team.name}?`).then((ok) => ok && router.post(route('teams.leave', props.team.id)));
+const destroy = () => confirmed(`Delete ${props.team.name} with all its projects and issues? This can't be undone.`).then((ok) => ok && router.delete(route('teams.destroy', props.team.id)));
 const sendInvite = () => invite.post(route('invitations.store', props.team.id), { ...opts, onSuccess: () => { invite.reset(); modal.value = null; } });
 const copy = async () => { await navigator.clipboard?.writeText(props.team.join_code); copied.value = true; setTimeout(() => (copied.value = false), 1500); };
 </script>
@@ -57,7 +60,7 @@ const copy = async () => { await navigator.clipboard?.writeText(props.team.join_
                                     </div>
                                 </td>
                                 <td>
-                                    <select v-if="isAdmin && m.role !== 'owner' && m.id !== me.id" :value="m.role" class="field w-36 capitalize" @change="setRole(m, $event.target.value)">
+                                    <select v-if="isAdmin && m.role !== 'owner' && m.id !== me.id" :value="m.role" class="field w-36 capitalize" @change="setRole(m, $event.target.value, $event.target)">
                                         <option value="member">Member</option>
                                         <option value="admin">Admin</option>
                                         <option v-if="role === 'owner'" value="owner">Make owner</option>

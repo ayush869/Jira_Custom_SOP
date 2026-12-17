@@ -21,10 +21,10 @@ const move = (idx, dir) => {
     updateStatus(a, { position: b.position });
     updateStatus(b, { position: a.position });
 };
-const removeStatus = (s) => confirmed(`Delete the "${s.name}" status? Its ${s.issues_count} issues move to another status.`) && router.delete(route('statuses.destroy', s.id), opts);
+const removeStatus = (s) => confirmed(`Delete the "${s.name}" status? Its ${s.issues_count} issues move to another status.`).then((ok) => ok && router.delete(route('statuses.destroy', s.id), opts));
 const restore = (i) => router.post(route('issues.restore', i.id), {}, opts);
-const purge = (i) => confirmed(`Permanently delete ${i.key}? This can't be undone.`) && router.delete(route('issues.forceDestroy', i.id), opts);
-const destroy = () => confirmed(`Delete ${props.project.name} with all its issues and sprints? This can't be undone.`) && router.delete(route('projects.destroy', props.project.id));
+const purge = (i) => confirmed(`Permanently delete ${i.key}? This can't be undone.`).then((ok) => ok && router.delete(route('issues.forceDestroy', i.id), opts));
+const destroy = () => confirmed(`Delete ${props.project.name} with all its issues and sprints? This can't be undone.`).then((ok) => ok && router.delete(route('projects.destroy', props.project.id)));
 </script>
 
 <template>

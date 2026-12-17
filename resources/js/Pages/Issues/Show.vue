@@ -2,7 +2,7 @@
 import { Head } from '@inertiajs/vue3';
 import IssueDetail from '@/Components/IssueDetail.vue';
 
-defineProps({ issue: Object, project: Object, role: String, statuses: Array, members: Array, sprints: Array, parents: Array });
+defineProps({ issue: Object, project: Object, role: String, statuses: Array, members: Array, sprints: Array, parents: Array, linkTypes: Object });
 </script>
 
 <template>

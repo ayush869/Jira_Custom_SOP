@@ -218,12 +218,16 @@ class IssueController extends Controller
         return back()->with('success', $data['action'] === 'delete' ? "$n issue(s) moved to trash." : "$n issue(s) updated.");
     }
 
-    public function clone(Issue $issue)
+    public function clone(Request $request, Issue $issue)
     {
         $this->role($issue->project->team);
-        $copy = $this->create($issue->project, $issue->only('type', 'description', 'priority', 'assignee_id', 'parent_id', 'sprint_id', 'story_points', 'due_date', 'labels', 'original_estimate')
-            + ['title' => mb_strimwidth('CLONE - '.$issue->title, 0, 255)]);
+        $data = $request->validate(['title' => 'nullable|string|max:255', 'children' => 'boolean']);
+        $fields = ['type', 'description', 'priority', 'assignee_id', 'parent_id', 'sprint_id', 'story_points', 'due_date', 'labels', 'original_estimate'];
+        $copy = $this->create($issue->project, $issue->only($fields) + ['title' => trim($data['title'] ?? '') ?: mb_strimwidth('CLONE - '.$issue->title, 0, 255)]);
         $copy->outwardLinks()->create(['target_id' => $issue->id, 'type' => 'clones', 'user_id' => auth()->id()]);
+        if ($data['children'] ?? false) {
+            $issue->children()->orderBy('position')->get()->each(fn (Issue $child) => $this->create($issue->project, ['parent_id' => $copy->id] + $child->only($fields) + ['title' => $child->title]));
+        }
 
         return back()->with('success', "{$copy->key} created as a clone of {$issue->key}.")->with('open', $copy->id);
     }

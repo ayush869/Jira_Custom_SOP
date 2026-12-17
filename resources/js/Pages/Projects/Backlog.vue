@@ -50,7 +50,7 @@ function saveSprint() {
     const done = { ...opts, onSuccess: () => (editing.value = null) };
     editing.value.id ? sprintForm.put(route('sprints.update', editing.value.id), done) : sprintForm.post(route('sprints.store', props.project.id), done);
 }
-const removeSprint = (s) => confirmed(`Delete ${s.name}? Its issues move to the backlog.`) && router.delete(route('sprints.destroy', s.id), opts);
+const removeSprint = (s) => confirmed(`Delete ${s.name}? Its issues move to the backlog.`).then((ok) => ok && router.delete(route('sprints.destroy', s.id), opts));
 const complete = () => router.post(route('sprints.complete', completing.value.id), { move_to: moveTo.value }, { onSuccess: () => (completing.value = null) });
 </script>
 

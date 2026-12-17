@@ -77,6 +77,27 @@ class CollaborationTest extends TestCase
         $this->assertTrue($clone->outwardLinks()->where(['target_id' => $a->id, 'type' => 'clones'])->exists());
     }
 
+    public function test_link_several_issues_unlink_and_clone_with_subtasks(): void
+    {
+        [$a, $b, $c] = [$this->newIssue(), $this->newIssue(), $this->newIssue()];
+        $this->post("/issues/{$a->id}/links", ['type' => 'relates', 'target_ids' => [$b->id, $c->id, $a->id]])->assertSessionHas('success');
+        $this->assertSame(2, $a->outwardLinks()->count());
+
+        $this->post("/issues/{$b->id}/links", ['type' => 'relates', 'target_ids' => [$a->id]])->assertSessionHas('error');
+        $this->assertSame(2, $a->outwardLinks()->count());
+
+        $link = $a->outwardLinks()->where('target_id', $b->id)->first();
+        $this->delete("/links/{$link->id}")->assertSessionHas('success');
+        $this->assertTrue($a->activities()->where(['action' => 'unlinked', 'new_value' => $b->key])->exists());
+
+        $this->newIssue(['type' => 'subtask', 'parent_id' => $a->id, 'title' => 'Child one']);
+        $this->post("/issues/{$a->id}/clone", ['title' => 'Copy of A', 'children' => true])->assertSessionHas('open');
+        $copy = Issue::where('title', 'Copy of A')->firstOrFail();
+        $this->assertSame(['Child one'], $copy->children()->pluck('title')->all());
+
+        $this->post("/issues/{$a->id}/worklogs", ['time' => 'abc', 'started_on' => now()->toDateString()])->assertSessionHasErrors('time');
+    }
+
     public function test_bulk_edit_export_trash_and_saved_filters(): void
     {
         $issues = collect([$this->newIssue(), $this->newIssue(), $this->newIssue()]);

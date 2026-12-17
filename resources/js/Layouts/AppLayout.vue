@@ -3,13 +3,14 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import Avatar from '@/Components/Avatar.vue';
+import ConfirmDialog from '@/Components/ConfirmDialog.vue';
 import CreateIssueModal from '@/Components/CreateIssueModal.vue';
 import Icon from '@/Components/Icon.vue';
 import IssueModal from '@/Components/IssueModal.vue';
 import Modal from '@/Components/Modal.vue';
 import TypeIcon from '@/Components/TypeIcon.vue';
 import ProjectAvatar from '@/Components/ProjectAvatar.vue';
-import { ago, debounce, openCreate, openIssue, ui } from '@/utils';
+import { ago, debounce, notify, openCreate, openIssue, ui } from '@/utils';
 
 const page = usePage();
 const nav = computed(() => page.props.nav);
@@ -18,7 +19,6 @@ const menu = ref(null);
 const sidebar = ref(false);
 const search = ref('');
 const feed = ref([]);
-const toast = ref(null);
 
 const toggle = (name) => (menu.value = menu.value === name ? null : name);
 const is = (...names) => names.some((n) => route().current(n));
@@ -27,7 +27,7 @@ const results = ref([]);
 const shortcuts = ref(false);
 const typing = (e) => e.target.closest('input, textarea, select, [contenteditable]');
 function onKey(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || typing(e) || ui.create || ui.issueId) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || typing(e) || ui.create || ui.issueId || ui.confirm || shortcuts.value) return;
     const actions = {
         c: () => openCreate(project.value ? { project_id: project.value.id } : {}),
         '/': () => searchInput.value?.focus(),
@@ -56,11 +56,7 @@ watch(menu, async (m) => {
 });
 watch(() => page.props.flash, (f) => {
     if (f?.open) openIssue(f.open);
-    const msg = f?.error || f?.success;
-    if (!msg) return;
-    toast.value = { msg, error: !!f.error, id: Date.now() };
-    const id = toast.value.id;
-    setTimeout(() => toast.value?.id === id && (toast.value = null), 4000);
+    if (f?.error || f?.success) notify(f.error || f.success, !!f.error);
 }, { immediate: true, deep: true });
 
 const doSearch = () => search.value.trim() && router.get(route('issues.index'), { q: search.value.trim() });
@@ -205,12 +201,13 @@ const projectLinks = computed(() => project.value ? [
             </dl>
         </Modal>
         <CreateIssueModal v-if="ui.create" />
-        <IssueModal v-if="ui.issueId" :key="ui.issueId" />
+        <IssueModal v-if="ui.issueId" />
+        <ConfirmDialog v-if="ui.confirm" />
         <Transition name="slide">
-            <div v-if="toast" :key="toast.id" class="fixed bottom-6 left-6 z-[60] flex max-w-sm items-center gap-3 rounded bg-white px-4 py-3 text-sm shadow-overlay">
-                <span class="flex size-5 items-center justify-center rounded-full text-white" :class="toast.error ? 'bg-[#e2483d]' : 'bg-[#22a06b]'"><Icon :name="toast.error ? 'x' : 'check'" size="12" /></span>
-                <span class="flex-1">{{ toast.msg }}</span>
-                <button class="text-muted hover:text-ink" @click="toast = null"><Icon name="x" size="14" /></button>
+            <div v-if="ui.toast" :key="ui.toast.id" class="fixed bottom-6 left-6 z-[60] flex max-w-sm items-center gap-3 rounded bg-white px-4 py-3 text-sm shadow-overlay">
+                <span class="flex size-5 items-center justify-center rounded-full text-white" :class="ui.toast.error ? 'bg-[#e2483d]' : 'bg-[#22a06b]'"><Icon :name="ui.toast.error ? 'x' : 'check'" size="12" /></span>
+                <span class="flex-1">{{ ui.toast.msg }}</span>
+                <button class="text-muted hover:text-ink" @click="ui.toast = null"><Icon name="x" size="14" /></button>
             </div>
         </Transition>
     </div>
