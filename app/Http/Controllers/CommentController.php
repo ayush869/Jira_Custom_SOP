@@ -26,6 +26,7 @@ class CommentController extends Controller
 
     public function update(Request $request, Comment $comment)
     {
+        $this->role($comment->issue->project->team);
         abort_unless($comment->user_id === auth()->id(), 403);
         $old = $comment->issue->project->mentioned($comment->body);
         $comment->update($request->validate(['body' => 'required|string|max:10000']));
@@ -37,7 +38,8 @@ class CommentController extends Controller
 
     public function destroy(Comment $comment)
     {
-        abort_unless($comment->user_id === auth()->id() || $comment->issue->project->team->isAdmin(auth()->user()), 403);
+        $role = $this->role($comment->issue->project->team);
+        abort_unless($comment->user_id === auth()->id() || in_array($role, ['owner', 'admin']), 403);
         $comment->delete();
 
         return back();

@@ -27,6 +27,31 @@ A Jira-style project management app built with Laravel 12, Inertia.js, Vue 3 and
 - **Security:** password reset by email, and throttled login, registration and reset requests.
 - **Due-date reminders:** `php artisan issues:remind` notifies assignees about issues due tomorrow or overdue. It is scheduled for weekdays at 09:00, so run `php artisan schedule:work`, or add a cron entry for `schedule:run`.
 
+## Security
+
+- **Brute-force protection**: per account + IP (5 tries / 5 min), per account from any IP (10 / 15 min, stops credential stuffing; the user is notified), per IP across accounts (30 / 15 min, stops password spraying), plus per-route rate limits on every auth endpoint.
+- **Two-step verification** (TOTP, any authenticator app) with one-time recovery codes, replay protection and its own lockout.
+- **Email verification** required before using the app; email changes require re-verification. Invitations can only be accepted from a verified address.
+- **Strong passwords** (8+ chars, mixed case, number; in production also checked against known breaches). Current password required to change email, password or 2FA.
+- **Sessions**: rotated on login, encrypted, bound to the password hash (changing or resetting a password logs out every other device), list of active sessions with "log out other sessions", and a security activity log (`storage/logs/security.log` and Profile page).
+- **Headers**: nonce-based Content-Security-Policy, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, HSTS on HTTPS, no-store caching for signed-in pages.
+- **Data access**: every issue, comment, attachment, work log, link and report checks team membership; users who are removed lose access to their old content too.
+- **Input/output**: Markdown sanitised with DOMPurify (mentions inserted as text nodes), CSV export guarded against formula injection, uploads blocked by extension and real MIME type (PHP, HTML, SVG, executables) and stored privately under random names, off-site redirect protection.
+- **Reset and verification links** are built from `APP_URL`, never from the request's Host header.
+- Attack tests: `php artisan test --filter=SecurityTest`.
+
+### Production checklist
+
+```
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://your-domain        # must be the real public URL
+SESSION_ENCRYPT=true
+SESSION_SECURE_COOKIE=true
+MAIL_MAILER=smtp                   # so verification / reset emails are delivered
+```
+Serve over HTTPS, point the web root at `public/`, set `expose_php = Off` in php.ini, and run `php artisan config:cache route:cache`.
+
 ## Setup
 
 ```bash

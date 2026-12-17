@@ -42,11 +42,11 @@ class IssueController extends Controller
             $out = fopen('php://output', 'w');
             fputcsv($out, $head);
             foreach ($issues as $i) {
-                fputcsv($out, [
+                fputcsv($out, array_map(fn ($v) => is_string($v) && preg_match('/^[=+\-@\t\r|%]/', $v) ? "'".$v : $v, [
                     $i->key, $i->type, $i->title, $i->status->name, $i->priority, $i->assignee?->name, $i->reporter?->name, $i->sprint?->name,
                     $i->story_points, $i->original_estimate ? Issue::fmtTime($i->original_estimate) : '', $i->time_spent ? Issue::fmtTime($i->time_spent) : '',
                     $i->due_date?->format('Y-m-d'), implode(', ', $i->labels ?? []), $i->created_at, $i->updated_at, $i->resolved_at,
-                ]);
+                ]));
             }
             fclose($out);
         }, 'issues-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv']);
@@ -54,11 +54,11 @@ class IssueController extends Controller
 
     public function search(Request $request)
     {
-        $q = trim((string) $request->q);
+        $q = mb_substr(trim((string) $request->q), 0, 100);
 
         return Issue::with('project:id,key', 'status:id,name,category')
             ->whereIn('project_id', $request->user()->projectIds())
-            ->when($request->exclude, fn ($w, $v) => $w->whereKeyNot($v))
+            ->when($request->integer('exclude'), fn ($w, $v) => $w->whereKeyNot($v))
             ->when($q, fn ($w) => $w->where(fn ($w) => $w->where('title', 'like', "%$q%")->orWhere('key', 'like', "$q%")))
             ->latest('updated_at')->limit(10)->get(['id', 'key', 'title', 'type', 'project_id', 'status_id']);
     }
@@ -66,7 +66,7 @@ class IssueController extends Controller
     private function query(Request $request): Builder
     {
         $user = $request->user();
-        $f = $request->only(self::FILTERS);
+        $f = array_map(fn ($v) => is_scalar($v) ? mb_substr((string) $v, 0, 100) : null, $request->only(self::FILTERS));
 
         return Issue::with('project:id,key,name', 'status:id,name,category', 'assignee:id,name', 'reporter:id,name')
             ->whereIn('project_id', $user->projectIds())
@@ -143,7 +143,7 @@ class IssueController extends Controller
             'worklogs' => fn ($q) => $q->with('user:id,name')->latest('started_on')->latest('id'),
             'activities' => fn ($q) => $q->with('user:id,name')->latest()->limit(50),
         ]);
-        $issue->setAttribute('links', $issue->links());
+        $issue->setAttribute('links', $issue->links(request()->user()->projectIds()));
 
         $data = [
             'issue' => $issue,

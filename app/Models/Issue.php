@@ -194,9 +194,10 @@ class Issue extends Model
         return $this->hasMany(Worklog::class);
     }
 
-    public function links(): array
+    public function links(?iterable $visibleProjects = null): array
     {
-        $with = fn ($rel) => [$rel => fn ($q) => $q->with('status:id,name,category', 'assignee:id,name')];
+        $with = fn ($rel) => [$rel => fn ($q) => $q->with('status:id,name,category', 'assignee:id,name')
+            ->when($visibleProjects !== null, fn ($q) => $q->whereIn('project_id', $visibleProjects))];
         $out = $this->outwardLinks()->with($with('target'))->get()
             ->filter->target->map(fn ($l) => ['id' => $l->id, 'label' => self::LINKS[$l->type][0], 'type' => $l->type, 'issue' => $l->target]);
         $in = $this->inwardLinks()->with($with('source'))->get()

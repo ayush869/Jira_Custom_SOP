@@ -8,6 +8,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\IssueController;
 use App\Http\Controllers\IssueLinkController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavedFilterController;
@@ -19,25 +20,41 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->controller(AuthController::class)->group(function () {
     Route::get('login', 'loginForm')->name('login');
-    Route::post('login', 'login')->middleware('throttle:6,1');
+    Route::post('login', 'login')->middleware('throttle:login');
     Route::get('register', 'registerForm')->name('register');
-    Route::post('register', 'register')->middleware('throttle:6,1');
+    Route::post('register', 'register')->middleware('throttle:register');
     Route::get('forgot-password', 'forgotForm')->name('password.request');
-    Route::post('forgot-password', 'sendResetLink')->middleware('throttle:3,1')->name('password.email');
+    Route::post('forgot-password', 'sendResetLink')->middleware('throttle:password-email')->name('password.email');
     Route::get('reset-password/{token}', 'resetForm')->name('password.reset');
-    Route::post('reset-password', 'resetPassword')->middleware('throttle:6,1')->name('password.update');
+    Route::post('reset-password', 'resetPassword')->middleware('throttle:password-reset')->name('password.update');
+    Route::get('two-factor-challenge', 'twoFactorForm')->name('two-factor.login');
+    Route::post('two-factor-challenge', 'twoFactorLogin')->middleware('throttle:two-factor');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-
+Route::middleware(['auth', 'throttle:app'])->group(function () {
     Route::controller(AuthController::class)->group(function () {
         Route::post('logout', 'logout')->name('logout');
-        Route::get('profile', 'profile')->name('profile');
-        Route::put('profile', 'updateProfile')->name('profile.update');
+        Route::get('email/verify', 'verifyNotice')->name('verification.notice');
+        Route::get('email/verify/{id}/{hash}', 'verify')->middleware(['signed:relative', 'throttle:verify'])->name('verification.verify');
+        Route::post('email/verification-notification', 'resendVerification')->middleware('throttle:verify-send')->name('verification.send');
     });
+    Route::controller(ProfileController::class)->prefix('profile')->name('profile')->group(function () {
+        Route::get('/', 'show');
+        Route::put('/', 'update')->middleware('throttle:sensitive')->name('.update');
+        Route::middleware('throttle:sensitive')->name('.')->group(function () {
+            Route::post('two-factor', 'enableTwoFactor')->name('2fa.enable');
+            Route::post('two-factor/confirm', 'confirmTwoFactor')->name('2fa.confirm');
+            Route::post('two-factor/recovery-codes', 'recoveryCodes')->name('2fa.recovery');
+            Route::delete('two-factor', 'disableTwoFactor')->name('2fa.disable');
+            Route::delete('sessions', 'logoutOtherSessions')->name('sessions.destroy');
+        });
+    });
+});
 
-    Route::post('teams/join', [TeamController::class, 'join'])->name('teams.join');
+Route::middleware(['auth', 'verified', 'throttle:app', 'throttle:writes'])->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::post('teams/join', [TeamController::class, 'join'])->middleware('throttle:invites')->name('teams.join');
     Route::resource('teams', TeamController::class)->except(['create', 'edit']);
     Route::controller(TeamController::class)->prefix('teams/{team}')->name('teams.')->group(function () {
         Route::post('leave', 'leave')->name('leave');
@@ -47,7 +64,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::controller(InvitationController::class)->name('invitations.')->group(function () {
-        Route::post('teams/{team}/invitations', 'store')->name('store');
+        Route::post('teams/{team}/invitations', 'store')->middleware('throttle:invites')->name('store');
         Route::post('invitations/{invitation}/accept', 'accept')->name('accept');
         Route::post('invitations/{invitation}/decline', 'decline')->name('decline');
         Route::delete('invitations/{invitation}', 'destroy')->name('destroy');
@@ -106,7 +123,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::controller(AttachmentController::class)->name('attachments.')->group(function () {
-        Route::post('issues/{issue}/attachments', 'store')->name('store');
+        Route::post('issues/{issue}/attachments', 'store')->middleware('throttle:uploads')->name('store');
         Route::get('attachments/{attachment}', 'show')->name('show');
         Route::delete('attachments/{attachment}', 'destroy')->name('destroy');
     });

@@ -19,7 +19,7 @@ const submit = () => form.post(route('password.update'), { onFinish: () => form.
         </div>
         <div>
             <label class="label">New password</label>
-            <input v-model="form.password" type="password" class="input h-10" placeholder="At least 8 characters" required autofocus />
+            <input v-model="form.password" type="password" class="input h-10" placeholder="8+ chars, upper &amp; lower case, a number" required autofocus />
             <p class="error">{{ form.errors.password }}</p>
         </div>
         <div>

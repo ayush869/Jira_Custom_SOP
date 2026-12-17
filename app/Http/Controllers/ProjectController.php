@@ -88,11 +88,13 @@ class ProjectController extends Controller
     public function update(Request $request, Project $project)
     {
         $this->role($project->team, true);
-        $project->update($request->validate([
+        $data = $request->validate([
             'name' => 'required|string|max:100',
             'description' => 'nullable|string|max:2000',
-            'lead_id' => 'nullable|exists:users,id',
-        ]));
+            'lead_id' => 'nullable|integer',
+        ]);
+        abort_if(! empty($data['lead_id']) && ! $project->team->members()->whereKey($data['lead_id'])->exists(), 422, 'The project lead must be a team member.');
+        $project->update($data);
 
         return back()->with('success', 'Project updated.');
     }

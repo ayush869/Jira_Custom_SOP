@@ -14,7 +14,8 @@ const submit = () => form.post(route('register'), { onFinish: () => form.reset('
     <form class="space-y-4" @submit.prevent="submit">
         <div v-for="[field, label, type] in fields" :key="field">
             <label class="label">{{ label }}</label>
-            <input v-model="form[field]" :type="type" class="input h-10" required />
+            <input v-model="form[field]" :type="type" class="input h-10" :autocomplete="type === 'password' ? 'new-password' : field" required />
+            <p v-if="field === 'password' && !form.errors.password" class="mt-1 text-xs text-muted">At least 8 characters with upper and lower case letters and a number.</p>
             <p class="error">{{ form.errors[field] }}</p>
         </div>
         <button class="btn btn-primary h-10 w-full" :disabled="form.processing">Sign up</button>

@@ -132,11 +132,11 @@ class CollaborationTest extends TestCase
         Notification::fake();
         $this->post('/forgot-password', ['email' => $this->dev->email])->assertSessionHas('status');
         Notification::assertSentTo($this->dev, ResetPassword::class, function ($n) {
-            $this->post('/reset-password', ['token' => $n->token, 'email' => $this->dev->email, 'password' => 'newpass123', 'password_confirmation' => 'newpass123'])
+            $this->post('/reset-password', ['token' => $n->token, 'email' => $this->dev->email, 'password' => 'NewPass123', 'password_confirmation' => 'NewPass123'])
                 ->assertRedirect('/login');
 
             return true;
         });
-        $this->post('/login', ['email' => $this->dev->email, 'password' => 'newpass123'])->assertRedirect('/');
+        $this->post('/login', ['email' => $this->dev->email, 'password' => 'NewPass123'])->assertRedirect('/');
     }
 }

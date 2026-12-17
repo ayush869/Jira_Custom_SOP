@@ -9,7 +9,8 @@ class SavedFilterController extends Controller
 {
     public function store(Request $request)
     {
-        $data = $request->validate(['name' => 'required|string|max:60', 'project_id' => 'nullable|integer', 'query' => 'array']);
+        $data = $request->validate(['name' => 'required|string|max:60', 'project_id' => 'nullable|integer', 'query' => 'array|max:12', 'query.*' => 'nullable|string|max:100']);
+        abort_if($request->user()->savedFilters()->count() >= 50, 422, 'You can keep up to 50 saved filters.');
         abort_if(($data['project_id'] ?? null) && ! $request->user()->projectIds()->contains($data['project_id']), 403);
         $request->user()->savedFilters()->create($data + ['query' => []]);
 

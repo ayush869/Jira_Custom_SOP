@@ -44,15 +44,37 @@ export function debounce(fn, ms = 300) {
 }
 
 marked.setOptions({ breaks: true, gfm: true });
-DOMPurify.addHook('afterSanitizeAttributes', (n) => n.tagName === 'A' && n.setAttribute('target', '_blank') && n.setAttribute('rel', 'noopener'));
+DOMPurify.addHook('afterSanitizeAttributes', (n) => {
+    if (n.tagName === 'A') {
+        n.setAttribute('target', '_blank');
+        n.setAttribute('rel', 'noopener noreferrer nofollow');
+    }
+});
+const PURIFY = { FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'iframe', 'object', 'embed'], FORBID_ATTR: ['style'] };
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function md(text, members = []) {
-    let html = DOMPurify.sanitize(marked.parse(text ?? ''));
-    const names = members.map((m) => m.name).sort((a, b) => b.length - a.length);
-    if (names.length) html = html.replace(new RegExp(`@(${names.map(escapeRe).join('|')})`, 'gi'), '<span class="mention">@$1</span>');
-    return html;
+    const doc = DOMPurify.sanitize(marked.parse(String(text ?? '')), { ...PURIFY, RETURN_DOM: true });
+    const names = members.map((m) => m.name).filter(Boolean).sort((a, b) => b.length - a.length);
+    if (names.length) {
+        const re = new RegExp(`@(${names.map(escapeRe).join('|')})`, 'gi');
+        const has = new RegExp(re.source, 'i');
+        const walker = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) if (has.test(walker.currentNode.data) && !walker.currentNode.parentElement?.closest('a,code,pre')) nodes.push(walker.currentNode);
+        for (const node of nodes) {
+            const frag = document.createDocumentFragment();
+            let last = 0;
+            node.data.replace(re, (m, _n, i) => {
+                frag.append(node.data.slice(last, i), Object.assign(document.createElement('span'), { className: 'mention', textContent: m }));
+                last = i + m.length;
+            });
+            frag.append(node.data.slice(last));
+            node.replaceWith(frag);
+        }
+    }
+    return doc.innerHTML;
 }
 
 export function fmtTime(min) {

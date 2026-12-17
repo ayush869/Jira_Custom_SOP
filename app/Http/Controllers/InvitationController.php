@@ -13,7 +13,9 @@ class InvitationController extends Controller
     public function store(Request $request, Team $team)
     {
         $this->role($team, true);
-        $data = $request->validate(['email' => 'required|email', 'role' => 'required|in:admin,member']);
+        $request->merge(['email' => strtolower(trim((string) $request->email))]);
+        $data = $request->validate(['email' => 'required|email:rfc|max:150', 'role' => 'required|in:admin,member']);
+        abort_if($team->invitations()->where('status', 'pending')->count() >= 200, 422, 'Too many pending invitations. Cancel some first.');
         $user = User::where('email', $data['email'])->first();
 
         if ($user && $team->roleOf($user)) {
@@ -68,7 +70,7 @@ class InvitationController extends Controller
         $user = auth()->user();
         abort_unless($invitation->status === 'pending', 422, 'This is no longer pending.');
         $allowed = $invitation->type === 'invite'
-            ? ($invitation->user_id === $user->id || $invitation->email === $user->email)
+            ? $user->hasVerifiedEmail() && ($invitation->user_id === $user->id || strcasecmp($invitation->email, $user->email) === 0)
             : $invitation->team->isAdmin($user);
         abort_unless($allowed, 403);
     }

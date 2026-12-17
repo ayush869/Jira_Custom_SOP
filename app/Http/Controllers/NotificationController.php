@@ -25,7 +25,9 @@ class NotificationController extends Controller
         abort_unless($notification->user_id === auth()->id(), 403);
         $notification->update(['read_at' => $notification->read_at ?? now()]);
 
-        return redirect($notification->url ?: route('notifications.index'));
+        $url = (string) $notification->url;
+
+        return redirect(str_starts_with($url, '/') && ! str_starts_with($url, '//') && ! str_contains($url, '\\') ? $url : route('notifications.index'));
     }
 
     public function readAll(Request $request)

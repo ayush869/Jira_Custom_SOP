@@ -26,8 +26,8 @@ class WorkflowTest extends TestCase
     {
         $this->get('/')->assertRedirect('/login');
         $this->get('/login')->assertOk();
-        $this->post('/register', ['name' => 'A', 'email' => 'a@x.com', 'password' => 'secret123', 'password_confirmation' => 'secret123'])
-            ->assertRedirect('/');
+        $this->post('/register', ['name' => 'A', 'email' => 'a@x.com', 'password' => 'Secret123', 'password_confirmation' => 'Secret123'])
+            ->assertRedirect('/email/verify');
         $this->assertAuthenticated();
     }
 

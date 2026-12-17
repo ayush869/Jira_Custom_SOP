@@ -22,8 +22,8 @@ class WorklogController extends Controller
 
     public function destroy(Worklog $worklog)
     {
-        $team = $worklog->issue->project->team;
-        abort_unless($worklog->user_id === auth()->id() || $team->isAdmin(auth()->user()), 403);
+        $role = $this->role($worklog->issue->project->team);
+        abort_unless($worklog->user_id === auth()->id() || in_array($role, ['owner', 'admin']), 403);
         $worklog->delete();
 
         return back();

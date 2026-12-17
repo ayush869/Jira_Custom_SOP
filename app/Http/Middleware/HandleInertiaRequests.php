@@ -20,7 +20,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'appName' => config('app.name'),
-            'auth' => ['user' => $user?->only('id', 'name', 'email')],
+            'auth' => ['user' => $user ? $user->only('id', 'name', 'email') + ['verified' => $user->hasVerifiedEmail()] : null],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
@@ -31,7 +31,7 @@ class HandleInertiaRequests extends Middleware
                 'projects' => Project::whereIn('id', $user->projectIds())->orderBy('name')->get(['id', 'name', 'key']),
                 'unread' => AppNotification::where('user_id', $user->id)->whereNull('read_at')->count(),
                 'invites' => TeamInvitation::where(['type' => 'invite', 'status' => 'pending'])
-                    ->where(fn ($q) => $q->where('user_id', $user->id)->orWhere('email', $user->email))->count(),
+                    ->where(fn ($q) => $q->where('user_id', $user->id)->when($user->hasVerifiedEmail(), fn ($q) => $q->orWhere('email', $user->email)))->count(),
             ] : null,
         ];
     }

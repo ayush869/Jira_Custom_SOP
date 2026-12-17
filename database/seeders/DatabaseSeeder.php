@@ -12,8 +12,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = User::create(['name' => 'Demo Admin', 'email' => 'admin@example.com', 'password' => 'password']);
-        $dev = User::create(['name' => 'Riya Sharma', 'email' => 'dev@example.com', 'password' => 'password']);
+        $admin = User::forceCreate(['name' => 'Demo Admin', 'email' => 'admin@example.com', 'password' => 'password', 'email_verified_at' => now()]);
+        $dev = User::forceCreate(['name' => 'Riya Sharma', 'email' => 'dev@example.com', 'password' => 'password', 'email_verified_at' => now()]);
         auth()->login($admin);
 
         $team = Team::create(['name' => 'Product Team', 'description' => 'Core product squad', 'owner_id' => $admin->id]);
