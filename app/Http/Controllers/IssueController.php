@@ -82,7 +82,7 @@ class IssueController extends Controller
                 'none' => $q->whereNull('assignee_id'),
                 default => $q->where('assignee_id', $v),
             })
-            ->orderBy(in_array($f['sort'] ?? '', ['created_at', 'due_date', 'priority']) ? $f['sort'] : 'updated_at', 'desc');
+            ->orderBy(in_array($f['sort'] ?? '', ['created_at', 'due_date']) ? $f['sort'] : 'updated_at', 'desc');
     }
 
     private function listing(Request $request): array

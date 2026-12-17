@@ -22,7 +22,10 @@ const overCard = ref(null);
 const visible = computed(() => local.value.filter((i) =>
     (!q.value || `${i.key} ${i.title}`.toLowerCase().includes(q.value.toLowerCase())) &&
     (!people.value.length || people.value.includes(i.assignee_id))));
-const columns = computed(() => props.statuses.map((s) => ({ ...s, items: visible.value.filter((i) => i.status_id === s.id) })));
+const columns = computed(() => props.statuses.map((s) => {
+    const total = local.value.filter((i) => i.status_id === s.id).length;
+    return { ...s, total, over: s.wip_limit && total > s.wip_limit, items: visible.value.filter((i) => i.status_id === s.id) };
+}));
 const toggle = (id) => (people.value = people.value.includes(id) ? people.value.filter((p) => p !== id) : [...people.value, id]);
 const daysLeft = computed(() => props.sprint?.end_date ? Math.ceil((new Date(props.sprint.end_date) - new Date()) / 86400000) : null);
 
@@ -69,8 +72,9 @@ const complete = () => confirmed(`Complete ${props.sprint.name}? Unfinished issu
         <div v-for="col in columns" :key="col.id" class="flex max-h-[calc(100vh-260px)] w-[272px] shrink-0 flex-col rounded-md bg-surface transition-shadow duration-150"
             :class="{ 'shadow-[inset_0_0_0_2px_#579dff]': overCol === col.id && dragId }"
             @dragover.prevent="overCol = col.id" @drop.prevent="drop(col)">
-            <div class="flex items-center gap-2 px-3 pt-3 pb-2 text-xs font-semibold tracking-wide text-muted uppercase">
-                {{ col.name }} <span class="font-normal">{{ col.items.length }}</span>
+            <div class="flex items-center gap-2 rounded-t-md px-3 pt-3 pb-2 text-xs font-semibold tracking-wide text-muted uppercase transition-colors" :class="{ 'bg-[#ffeceb] text-[#ae2e24]': col.over }">
+                {{ col.name }} <span class="font-normal">{{ col.items.length }}<template v-if="col.wip_limit"> / max {{ col.wip_limit }}</template></span>
+                <span v-if="col.over" class="ml-auto font-normal normal-case tracking-normal">Over limit</span>
                 <Icon v-if="col.category === 'done'" name="check" size="14" class="text-[#22a06b]" />
             </div>
             <TransitionGroup name="list" tag="div" class="relative min-h-16 flex-1 space-y-1 overflow-y-auto px-1.5 pb-1.5">
@@ -86,6 +90,7 @@ const complete = () => confirmed(`Complete ${props.sprint.name}? Unfinished issu
                     <div class="flex items-center gap-2 text-xs text-muted">
                         <TypeIcon :type="issue.type" />
                         <span class="font-medium" :class="{ 'line-through': col.category === 'done' }">{{ issue.key }}</span>
+                        <span v-if="issue.blockers_count" class="flex items-center text-[#c9372c]" :title="`Blocked by ${issue.blockers_count} open issue(s)`"><Icon name="block" size="13" /></span>
                         <span v-if="issue.children_count" class="flex items-center gap-0.5" title="Subtasks"><Icon name="subtask" size="12" />{{ issue.children_count }}</span>
                         <span class="ml-auto flex items-center gap-1.5">
                             <span v-if="issue.story_points != null" class="min-w-5 rounded-full bg-[#dfe1e6] px-1.5 text-center text-subtle">{{ issue.story_points }}</span>

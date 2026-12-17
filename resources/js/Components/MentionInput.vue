@@ -1,9 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import Avatar from './Avatar.vue';
 
 const model = defineModel({ type: String, default: '' });
-const props = defineProps({ members: { type: Array, default: () => [] }, rows: { type: Number, default: 4 }, placeholder: String });
+const props = defineProps({ members: { type: Array, default: () => [] }, rows: { type: Number, default: 4 }, placeholder: String, autofocus: Boolean });
 const emit = defineEmits(['submit', 'focus']);
 const el = ref(null);
 const query = ref(null);
@@ -39,6 +39,8 @@ function onKey(e) {
     };
     if (keys[e.key]) { e.preventDefault(); e.stopPropagation(); keys[e.key](); }
 }
+
+onMounted(() => props.autofocus && el.value.focus());
 
 const blur = () => setTimeout(() => (query.value = null), 150);
 

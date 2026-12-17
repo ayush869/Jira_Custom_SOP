@@ -20,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (HttpException $e, Request $request) {
+            if ($request->header('X-Inertia') && $e->getStatusCode() === 429) {
+                return back()->withErrors(['email' => 'Too many attempts. Please wait a minute and try again.'])->with('error', 'Too many requests. Please slow down.');
+            }
             if ($request->header('X-Inertia') && in_array($e->getStatusCode(), [403, 422])) {
                 return back()->with('error', $e->getMessage() ?: 'Action not allowed.');
             }

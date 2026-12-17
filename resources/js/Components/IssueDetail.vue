@@ -169,7 +169,7 @@ const statusCls = computed(() => CATEGORY[props.issue.status.category]?.cls);
                 <section>
                     <h3 class="mb-2 font-semibold">Description</h3>
                     <div v-if="editDesc">
-                        <MentionInput v-model="desc" :members="members" :rows="8" @submit="saveDesc" />
+                        <MentionInput autofocus v-model="desc" :members="members" :rows="8" @submit="saveDesc" />
                         <div class="mt-2 flex gap-2"><button class="btn btn-primary" @click="saveDesc">Save</button><button class="btn btn-subtle" @click="editDesc = false; desc = issue.description ?? ''">Cancel</button></div>
                     </div>
                     <div v-else-if="issue.description" class="md -mx-1.5 min-h-10 cursor-text rounded-[3px] px-1.5 py-1 transition-colors hover:bg-hover" @click="!$event.target.closest('a') && (editDesc = true)" v-html="md(issue.description, members)" />
@@ -255,7 +255,7 @@ const statusCls = computed(() => CATEGORY[props.issue.status.category]?.cls);
                         <div class="mb-5 flex gap-3">
                             <Avatar :user="me" size="size-8 text-xs" />
                             <div class="flex-1">
-                                <MentionInput v-if="commenting" v-model="comment.body" :members="members" placeholder="Add a comment… use @ to mention" @submit="comment.body.trim() && addComment()" />
+                                <MentionInput autofocus v-if="commenting" v-model="comment.body" :members="members" placeholder="Add a comment… use @ to mention" @submit="comment.body.trim() && addComment()" />
                                 <input v-else class="input" placeholder="Add a comment…" @focus="commenting = true" />
                                 <Transition name="fade">
                                     <div v-if="commenting" class="mt-2 flex gap-2">
@@ -270,7 +270,7 @@ const statusCls = computed(() => CATEGORY[props.issue.status.category]?.cls);
                             <div class="min-w-0 flex-1">
                                 <div class="text-sm"><span class="font-semibold">{{ c.user.name }}</span> <span class="ml-1 text-xs text-muted">{{ ago(c.created_at) }}<template v-if="c.updated_at !== c.created_at"> · Edited</template></span></div>
                                 <div v-if="editing === c.id" class="mt-1">
-                                    <MentionInput v-model="editBody" :members="members" :rows="3" @submit="updateComment(c)" />
+                                    <MentionInput autofocus v-model="editBody" :members="members" :rows="3" @submit="updateComment(c)" />
                                     <div class="mt-2 flex gap-2"><button class="btn btn-primary btn-sm" @click="updateComment(c)">Save</button><button class="btn btn-subtle btn-sm" @click="editing = null">Cancel</button></div>
                                 </div>
                                 <div v-else class="md mt-1" v-html="md(c.body, members)" />

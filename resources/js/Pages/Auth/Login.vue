@@ -10,6 +10,7 @@ const submit = () => form.post(route('login'), { onFinish: () => form.reset('pas
 <template>
     <Head title="Log in" />
     <h2 class="mb-6 text-center font-semibold text-subtle">Log in to continue</h2>
+    <p v-if="$page.props.flash.success" class="mb-4 rounded-[3px] bg-[#dcfff1] px-3 py-2 text-sm text-[#216e4e]">{{ $page.props.flash.success }}</p>
     <form class="space-y-4" @submit.prevent="submit">
         <div>
             <label class="label">Email</label>
@@ -17,7 +18,7 @@ const submit = () => form.post(route('login'), { onFinish: () => form.reset('pas
             <p class="error">{{ form.errors.email }}</p>
         </div>
         <div>
-            <label class="label">Password</label>
+            <div class="flex items-center justify-between"><label class="label">Password</label><Link :href="route('password.request')" class="link mb-1 text-xs">Forgot password?</Link></div>
             <input v-model="form.password" type="password" class="input h-10" placeholder="Enter password" required />
         </div>
         <label class="flex items-center gap-2 text-sm text-subtle"><input v-model="form.remember" type="checkbox" class="accent-brand" /> Remember me</label>
