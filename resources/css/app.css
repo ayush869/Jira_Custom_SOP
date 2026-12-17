@@ -4,16 +4,85 @@
 @source '../**/*.vue';
 @source '../**/*.js';
 
-@layer components {
-    .btn { @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50; }
-    .btn-primary { @apply bg-blue-600 text-white hover:bg-blue-700; }
-    .btn-light { @apply bg-slate-100 text-slate-700 hover:bg-slate-200; }
-    .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
-    .btn-sm { @apply px-2 py-1 text-xs; }
-    .input { @apply w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100; }
-    .label { @apply mb-1 block text-xs font-semibold tracking-wide text-slate-500 uppercase; }
-    .card { @apply rounded-lg border border-slate-200 bg-white; }
-    .badge { @apply inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap uppercase; }
-    .error { @apply mt-1 text-xs text-red-600; }
-    .link { @apply text-blue-600 hover:underline; }
+@theme {
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --color-ink: #172b4d;
+    --color-subtle: #44546f;
+    --color-muted: #626f86;
+    --color-line: #dfe1e6;
+    --color-surface: #f7f8f9;
+    --color-hover: #f1f2f4;
+    --color-brand: #0c66e4;
+    --color-brand-dark: #0055cc;
+    --shadow-raised: 0 1px 1px #091e4240, 0 0 1px #091e424f;
+    --shadow-overlay: 0 8px 12px #091e4226, 0 0 1px #091e424f;
 }
+
+@layer base {
+    body { @apply bg-white text-sm text-ink; }
+    ::selection { @apply bg-brand/20; }
+    * { scrollbar-width: thin; scrollbar-color: #c1c7d0 transparent; }
+}
+
+@layer components {
+    .btn { @apply inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-[3px] px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150 select-none disabled:cursor-not-allowed disabled:opacity-50; }
+    .btn-primary { @apply bg-brand text-white hover:bg-brand-dark; }
+    .btn-default { @apply bg-ink/[0.06] text-subtle hover:bg-ink/[0.12]; }
+    .btn-subtle { @apply bg-transparent text-subtle hover:bg-ink/[0.06]; }
+    .btn-danger { @apply bg-red-700 text-white hover:bg-red-800; }
+    .btn-sm { @apply h-7 px-2 text-xs; }
+    .btn-icon { @apply w-8 px-0; }
+    .input { @apply h-8 w-full rounded-[3px] border-2 border-line bg-surface px-2 text-sm text-ink transition-colors duration-150 outline-none placeholder:text-muted hover:bg-hover focus:border-brand focus:bg-white disabled:cursor-not-allowed disabled:opacity-60; }
+    textarea.input { @apply h-auto py-1.5 leading-relaxed; }
+    .field { @apply h-8 w-full cursor-pointer rounded-[3px] border-2 border-transparent bg-transparent px-1.5 text-sm text-ink transition-colors duration-150 outline-none hover:bg-hover focus:cursor-text focus:border-brand focus:bg-white; }
+    .label { @apply mb-1 block text-xs font-semibold text-muted; }
+    .card { @apply rounded-[3px] border border-line bg-white; }
+    .lozenge { @apply inline-flex h-5 items-center rounded-[3px] px-1 text-[11px] font-bold whitespace-nowrap uppercase; }
+    .error { @apply mt-1 text-xs text-red-700; }
+    .link { @apply text-brand hover:underline; }
+    .section-title { @apply text-xs font-semibold tracking-wide text-muted uppercase; }
+    .topnav { @apply flex h-8 items-center gap-1 rounded-[3px] px-2.5 text-sm font-medium text-subtle transition-colors duration-150 hover:bg-ink/[0.06]; }
+    .topnav-active { @apply text-brand after:absolute after:inset-x-1 after:-bottom-3 after:h-0.5 after:rounded after:bg-brand; }
+    .nav-item { @apply flex h-9 items-center gap-3 rounded-[3px] px-3 text-sm text-subtle transition-colors duration-150 hover:bg-ink/[0.06]; }
+    .nav-item-active { @apply bg-brand/10 font-medium text-brand hover:bg-brand/10; }
+    .menu { @apply absolute z-50 mt-2 overflow-hidden rounded-[3px] bg-white py-1.5 shadow-overlay; }
+    .menu-item { @apply flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-ink transition-colors hover:bg-hover; }
+    .menu-title { @apply px-4 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase; }
+    .table { @apply w-full text-sm; }
+    .table th { @apply border-b-2 border-line px-3 py-2 text-left text-xs font-semibold whitespace-nowrap text-muted; }
+    .table td { @apply border-b border-line px-3 py-2 align-middle; }
+    .table tbody tr { @apply transition-colors hover:bg-hover; }
+    .tab { @apply relative pb-2 text-sm font-medium text-muted transition-colors hover:text-ink; }
+    .tab-active { @apply text-brand after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-brand; }
+    .empty { @apply px-6 py-10 text-center text-sm text-muted; }
+    .mention { @apply rounded-full bg-[#e9f2ff] px-1.5 py-px font-medium text-brand; }
+    .md { @apply leading-relaxed break-words; }
+    .md > * + * { @apply mt-2; }
+    .md h1 { @apply text-xl font-semibold; }
+    .md h2 { @apply text-lg font-semibold; }
+    .md h3 { @apply font-semibold; }
+    .md ul { @apply list-disc pl-6; }
+    .md ol { @apply list-decimal pl-6; }
+    .md a { @apply text-brand hover:underline; }
+    .md code { @apply rounded-[3px] bg-surface px-1 font-mono text-[0.9em]; }
+    .md pre { @apply overflow-x-auto rounded-[3px] bg-surface p-3; }
+    .md pre code { @apply bg-transparent p-0; }
+    .md blockquote { @apply border-l-2 border-line pl-3 text-subtle; }
+    .md table { @apply border-collapse; }
+    .md th, .md td { @apply border border-line px-2 py-1; }
+}
+
+.page-enter-active { transition: opacity 0.2s ease, transform 0.2s ease; }
+.page-leave-active { transition: opacity 0.1s ease; }
+.page-enter-from { opacity: 0; transform: translateY(6px); }
+.page-leave-to { opacity: 0; }
+.fade-enter-active, .fade-leave-active { transition: opacity 0.18s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+.pop-enter-active { transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.2, 0, 0, 1); }
+.pop-leave-active { transition: opacity 0.1s ease, transform 0.1s ease; }
+.pop-enter-from, .pop-leave-to { opacity: 0; transform: translateY(-6px) scale(0.98); }
+.slide-enter-active, .slide-leave-active { transition: opacity 0.2s ease, transform 0.2s ease; }
+.slide-enter-from, .slide-leave-to { opacity: 0; transform: translateY(12px); }
+.list-move, .list-enter-active, .list-leave-active { transition: all 0.2s ease; }
+.list-enter-from, .list-leave-to { opacity: 0; }
+.list-leave-active { position: absolute; }

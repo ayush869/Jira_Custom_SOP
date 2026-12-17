@@ -79,6 +79,9 @@ class WorkflowTest extends TestCase
             "/projects/{$project->id}/settings", '/issues?assignee=me&q=First', "/issues/{$issue->id}", '/notifications', '/profile'] as $url) {
             $this->get($url, $this->inertia())->assertOk();
         }
+        $this->get("/projects/{$project->id}/issues?q=First", $this->inertia())->assertOk()->assertJsonPath('props.issues.total', 1);
+        $this->getJson("/issues/{$issue->id}")->assertOk()->assertJsonPath('issue.key', 'WEB-1');
+        $this->getJson('/notifications/feed')->assertOk();
         $this->getJson("/projects/{$project->id}/meta")->assertOk()->assertJsonCount(2, 'members');
     }
 

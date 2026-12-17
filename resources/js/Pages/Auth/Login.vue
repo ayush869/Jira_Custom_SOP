@@ -9,19 +9,21 @@ const submit = () => form.post(route('login'), { onFinish: () => form.reset('pas
 
 <template>
     <Head title="Log in" />
-    <h2 class="mb-4 text-xl font-semibold">Log in to your account</h2>
+    <h2 class="mb-6 text-center font-semibold text-subtle">Log in to continue</h2>
     <form class="space-y-4" @submit.prevent="submit">
         <div>
             <label class="label">Email</label>
-            <input v-model="form.email" type="email" class="input" required autofocus />
+            <input v-model="form.email" type="email" class="input h-10" placeholder="Enter your email" required autofocus />
             <p class="error">{{ form.errors.email }}</p>
         </div>
         <div>
             <label class="label">Password</label>
-            <input v-model="form.password" type="password" class="input" required />
+            <input v-model="form.password" type="password" class="input h-10" placeholder="Enter password" required />
         </div>
-        <label class="flex items-center gap-2 text-sm"><input v-model="form.remember" type="checkbox" /> Remember me</label>
-        <button class="btn btn-primary w-full" :disabled="form.processing">Log in</button>
+        <label class="flex items-center gap-2 text-sm text-subtle"><input v-model="form.remember" type="checkbox" class="accent-brand" /> Remember me</label>
+        <button class="btn btn-primary h-10 w-full" :disabled="form.processing">Log in</button>
     </form>
-    <p class="mt-4 text-center text-sm">No account? <Link :href="route('register')" class="link">Register</Link></p>
+    <div class="mt-6 border-t border-line pt-5 text-center text-sm">
+        <Link :href="route('register')" class="link">Create an account</Link>
+    </div>
 </template>

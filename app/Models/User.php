@@ -25,6 +25,11 @@ class User extends Authenticatable
         return $this->belongsToMany(Team::class)->withPivot('role')->withTimestamps();
     }
 
+    public function savedFilters()
+    {
+        return $this->hasMany(SavedFilter::class);
+    }
+
     public function projectIds(): Collection
     {
         return Project::whereIn('team_id', $this->teams()->pluck('teams.id'))->pluck('id');

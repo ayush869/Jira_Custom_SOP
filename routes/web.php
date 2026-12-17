@@ -6,18 +6,26 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\IssueController;
+use App\Http\Controllers\IssueLinkController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SavedFilterController;
 use App\Http\Controllers\SprintController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\WorklogController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->controller(AuthController::class)->group(function () {
     Route::get('login', 'loginForm')->name('login');
-    Route::post('login', 'login');
+    Route::post('login', 'login')->middleware('throttle:6,1');
     Route::get('register', 'registerForm')->name('register');
-    Route::post('register', 'register');
+    Route::post('register', 'register')->middleware('throttle:6,1');
+    Route::get('forgot-password', 'forgotForm')->name('password.request');
+    Route::post('forgot-password', 'sendResetLink')->middleware('throttle:3,1')->name('password.email');
+    Route::get('reset-password/{token}', 'resetForm')->name('password.reset');
+    Route::post('reset-password', 'resetPassword')->middleware('throttle:6,1')->name('password.update');
 });
 
 Route::middleware('auth')->group(function () {
@@ -50,6 +58,8 @@ Route::middleware('auth')->group(function () {
     Route::controller(ProjectController::class)->prefix('projects/{project}')->name('projects.')->group(function () {
         Route::get('/', 'board')->name('board');
         Route::get('backlog', 'backlog')->name('backlog');
+        Route::get('issues', [IssueController::class, 'projectIndex'])->name('issues');
+        Route::get('reports', [ReportController::class, 'show'])->name('reports');
         Route::get('settings', 'settings')->name('settings');
         Route::get('meta', 'meta')->name('meta');
         Route::put('/', 'update')->name('update');
@@ -70,8 +80,24 @@ Route::middleware('auth')->group(function () {
         Route::delete('sprints/{sprint}', 'destroy')->name('destroy');
     });
 
-    Route::post('issues/move', [IssueController::class, 'move'])->name('issues.move');
+    Route::controller(IssueController::class)->name('issues.')->group(function () {
+        Route::post('issues/move', 'move')->name('move');
+        Route::post('issues/bulk', 'bulk')->name('bulk');
+        Route::get('issues/export', 'export')->name('export');
+        Route::get('issues/search', 'search')->name('search');
+        Route::post('issues/{issue}/clone', 'clone')->name('clone');
+        Route::post('issues/{issue}/watch', 'watch')->name('watch');
+        Route::post('issues/{issue}/restore', 'restore')->withTrashed()->name('restore');
+        Route::delete('issues/{issue}/force', 'forceDestroy')->withTrashed()->name('forceDestroy');
+    });
     Route::resource('issues', IssueController::class)->except(['create', 'edit']);
+
+    Route::post('issues/{issue}/links', [IssueLinkController::class, 'store'])->name('links.store');
+    Route::delete('links/{link}', [IssueLinkController::class, 'destroy'])->name('links.destroy');
+    Route::post('issues/{issue}/worklogs', [WorklogController::class, 'store'])->name('worklogs.store');
+    Route::delete('worklogs/{worklog}', [WorklogController::class, 'destroy'])->name('worklogs.destroy');
+    Route::post('filters', [SavedFilterController::class, 'store'])->name('filters.store');
+    Route::delete('filters/{filter}', [SavedFilterController::class, 'destroy'])->name('filters.destroy');
 
     Route::controller(CommentController::class)->name('comments.')->group(function () {
         Route::post('issues/{issue}/comments', 'store')->name('store');
@@ -87,6 +113,7 @@ Route::middleware('auth')->group(function () {
 
     Route::controller(NotificationController::class)->name('notifications.')->group(function () {
         Route::get('notifications', 'index')->name('index');
+        Route::get('notifications/feed', 'feed')->name('feed');
         Route::post('notifications/read-all', 'readAll')->name('readAll');
         Route::get('notifications/{notification}', 'open')->name('open');
     });

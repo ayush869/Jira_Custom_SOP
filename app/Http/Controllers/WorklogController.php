@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Issue;
+use App\Models\Worklog;
+use Illuminate\Http\Request;
+
+class WorklogController extends Controller
+{
+    public function store(Request $request, Issue $issue)
+    {
+        $this->role($issue->project->team);
+        $data = $request->validate(['time' => 'required|string|max:30', 'started_on' => 'required|date|before_or_equal:today', 'note' => 'nullable|string|max:500']);
+        $minutes = Issue::parseTime($data['time']);
+        abort_unless($minutes > 0 && $minutes <= 10080, 422, 'Enter time like 2h 30m (max 1 week per entry).');
+        $issue->worklogs()->create(['user_id' => $request->user()->id, 'minutes' => $minutes] + $data);
+        $issue->activities()->create(['user_id' => $request->user()->id, 'action' => 'logged', 'new_value' => Issue::fmtTime($minutes)]);
+
+        return back()->with('success', 'Work logged.');
+    }
+
+    public function destroy(Worklog $worklog)
+    {
+        $team = $worklog->issue->project->team;
+        abort_unless($worklog->user_id === auth()->id() || $team->isAdmin(auth()->user()), 403);
+        $worklog->delete();
+
+        return back();
+    }
+}

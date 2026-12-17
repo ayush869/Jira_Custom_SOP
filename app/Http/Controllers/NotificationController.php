@@ -15,6 +15,11 @@ class NotificationController extends Controller
         ]);
     }
 
+    public function feed(Request $request)
+    {
+        return AppNotification::where('user_id', $request->user()->id)->latest()->limit(8)->get();
+    }
+
     public function open(AppNotification $notification)
     {
         abort_unless($notification->user_id === auth()->id(), 403);

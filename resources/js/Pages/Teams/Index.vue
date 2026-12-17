@@ -1,79 +1,113 @@
 <script setup>
-import { ref } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { ref, watch } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import Avatar from '@/Components/Avatar.vue';
+import Icon from '@/Components/Icon.vue';
 import Modal from '@/Components/Modal.vue';
-import { ROLE_CLS, ago } from '@/utils';
+import PageHeader from '@/Components/PageHeader.vue';
+import Pagination from '@/Components/Pagination.vue';
+import { ROLE_CLS, ago, clean, debounce } from '@/utils';
 
-defineProps({ teams: Array, invitations: Array, requests: Array });
-const creating = ref(false);
+const props = defineProps({ teams: Object, invitations: Object, requests: Object, filters: Object });
+const modal = ref(null);
 const form = useForm({ name: '', description: '' });
 const join = useForm({ code: '' });
-const statusCls = { pending: 'bg-amber-100 text-amber-700', accepted: 'bg-green-100 text-green-700', declined: 'bg-red-100 text-red-700' };
+const q = ref(props.filters.q ?? '');
+watch(q, debounce((v) => router.get(route('teams.index'), clean({ q: v }), { preserveState: true, replace: true })));
+const statusCls = { pending: 'bg-[#fff0b3] text-[#172b4d]', accepted: 'bg-[#e3fcef] text-[#006644]', declined: 'bg-[#ffebe6] text-[#bf2600]' };
+const submitJoin = () => join.post(route('teams.join'), { preserveScroll: true, onSuccess: () => { join.reset(); modal.value = null; } });
 </script>
 
 <template>
     <Head title="Teams" />
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-semibold">Teams</h1>
-        <div class="flex gap-2">
-            <form class="flex gap-2" @submit.prevent="join.post(route('teams.join'), { preserveScroll: true, onSuccess: () => join.reset() })">
-                <input v-model="join.code" class="input w-44 uppercase" placeholder="Team join code" required />
-                <button class="btn btn-light" :disabled="join.processing">Request to join</button>
-            </form>
-            <button class="btn btn-primary" @click="creating = true">+ Create team</button>
+    <PageHeader title="Teams">
+        <template #actions>
+            <button class="btn btn-default" @click="modal = 'join'"><Icon name="key" size="14" />Join with code</button>
+            <button class="btn btn-primary" @click="modal = 'create'">Create team</button>
+        </template>
+        <div class="relative w-64">
+            <Icon name="search" size="14" class="pointer-events-none absolute top-2.5 left-2.5 text-muted" />
+            <input v-model="q" class="input pl-8" placeholder="Search teams" />
         </div>
-    </div>
-    <p v-if="join.errors.code" class="error -mt-4 mb-4 text-right">{{ join.errors.code }}</p>
+    </PageHeader>
 
-    <section v-if="invitations.length" class="card mb-6 border-blue-200 bg-blue-50/50">
-        <h2 class="border-b border-blue-100 px-4 py-3 font-semibold">Invitations for you</h2>
-        <div v-for="inv in invitations" :key="inv.id" class="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-            <span class="flex-1"><b>{{ inv.sender.name }}</b> invited you to join <b>{{ inv.team.name }}</b> as {{ inv.role }} · {{ ago(inv.created_at) }}</span>
-            <Link :href="route('invitations.accept', inv.id)" method="post" as="button" class="btn btn-primary btn-sm">Accept</Link>
-            <Link :href="route('invitations.decline', inv.id)" method="post" as="button" class="btn btn-light btn-sm">Decline</Link>
+    <section v-if="invitations.total" class="mb-8">
+        <h2 class="section-title mb-3">Invitations ({{ invitations.total }})</h2>
+        <div class="card overflow-hidden">
+            <div v-for="inv in invitations.data" :key="inv.id" class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 last:border-0">
+                <span class="flex size-9 items-center justify-center rounded-full bg-surface text-muted"><Icon name="mail" /></span>
+                <div class="min-w-0 flex-1">
+                    <div><span class="font-medium">{{ inv.sender.name }}</span> invited you to join <span class="font-medium">{{ inv.team.name }}</span></div>
+                    <div class="text-xs text-muted">As {{ inv.role }} · {{ ago(inv.created_at) }}</div>
+                </div>
+                <Link :href="route('invitations.accept', inv.id)" method="post" as="button" class="btn btn-primary" preserve-scroll>Accept</Link>
+                <Link :href="route('invitations.decline', inv.id)" method="post" as="button" class="btn btn-default" preserve-scroll>Decline</Link>
+            </div>
         </div>
+        <Pagination :data="invitations" />
     </section>
 
+    <h2 class="section-title mb-3">Your teams</h2>
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Link v-for="t in teams" :key="t.id" :href="route('teams.show', t.id)" class="card p-5 hover:shadow">
-            <div class="flex items-start justify-between">
-                <h3 class="font-semibold">{{ t.name }}</h3>
-                <span class="badge" :class="ROLE_CLS[t.pivot.role]">{{ t.pivot.role }}</span>
-            </div>
-            <p class="mt-1 line-clamp-2 text-sm text-slate-500">{{ t.description || 'No description' }}</p>
-            <div class="mt-4 flex gap-4 text-xs text-slate-500">
-                <span>👥 {{ t.members_count }} members</span><span>◫ {{ t.projects_count }} projects</span><span>Owner: {{ t.owner.name }}</span>
+        <Link v-for="t in teams.data" :key="t.id" :href="route('teams.show', t.id)" class="card group overflow-hidden transition-shadow duration-200 hover:shadow-overlay">
+            <div class="h-14 bg-gradient-to-r from-[#f4f5f7] to-[#ebecf0]" />
+            <div class="-mt-6 px-4 pb-4">
+                <span class="flex size-12 items-center justify-center rounded border-2 border-white bg-[#42526e] text-lg font-semibold text-white">{{ t.name[0].toUpperCase() }}</span>
+                <div class="mt-2 flex items-start justify-between gap-2">
+                    <h3 class="truncate font-semibold group-hover:underline">{{ t.name }}</h3>
+                    <span class="lozenge" :class="ROLE_CLS[t.pivot.role]">{{ t.pivot.role }}</span>
+                </div>
+                <p class="mt-1 line-clamp-2 min-h-10 text-sm text-muted">{{ t.description || 'No description' }}</p>
+                <div class="mt-3 flex items-center gap-4 text-xs text-muted">
+                    <span class="flex items-center gap-1"><Icon name="users" size="14" />{{ t.members_count }} members</span>
+                    <span class="flex items-center gap-1"><Icon name="folder" size="14" />{{ t.projects_count }} projects</span>
+                    <span class="ml-auto flex items-center gap-1"><Avatar :user="t.owner" size="size-5 text-[9px]" />Owner</span>
+                </div>
             </div>
         </Link>
-        <div v-if="!teams.length" class="card col-span-full p-10 text-center text-sm text-slate-500">
-            You are not in any team yet. Create one or request to join with a team code.
-        </div>
     </div>
+    <div v-if="!teams.data.length" class="card empty">{{ q ? 'No teams match your search.' : 'You are not part of any team yet. Create a team or join one with a code.' }}</div>
+    <Pagination :data="teams" />
 
-    <section v-if="requests.length" class="card mt-6">
-        <h2 class="border-b border-slate-200 px-4 py-3 font-semibold">My join requests</h2>
-        <div v-for="r in requests" :key="r.id" class="flex items-center gap-3 px-4 py-2 text-sm">
-            <span class="flex-1">{{ r.team.name }} · {{ ago(r.created_at) }}</span>
-            <span class="badge" :class="statusCls[r.status]">{{ r.status }}</span>
-            <Link v-if="r.status === 'pending'" :href="route('invitations.destroy', r.id)" method="delete" as="button" class="btn btn-light btn-sm">Cancel</Link>
+    <section v-if="requests.total" class="mt-8">
+        <h2 class="section-title mb-3">Your join requests</h2>
+        <div class="card overflow-x-auto">
+            <table class="table">
+                <thead><tr><th>Team</th><th>Requested</th><th>Status</th><th /></tr></thead>
+                <tbody>
+                    <tr v-for="r in requests.data" :key="r.id">
+                        <td class="font-medium">{{ r.team.name }}</td>
+                        <td class="text-muted">{{ ago(r.created_at) }}</td>
+                        <td><span class="lozenge" :class="statusCls[r.status]">{{ r.status }}</span></td>
+                        <td class="text-right"><Link v-if="r.status === 'pending'" :href="route('invitations.destroy', r.id)" method="delete" as="button" class="btn btn-subtle btn-sm" preserve-scroll>Withdraw</Link></td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
+        <Pagination :data="requests" />
     </section>
 
-    <Modal v-if="creating" title="Create team" @close="creating = false">
-        <form class="space-y-4" @submit.prevent="form.post(route('teams.store'))">
-            <div>
-                <label class="label">Team name</label>
-                <input v-model="form.name" class="input" required autofocus />
-                <p class="error">{{ form.errors.name }}</p>
-            </div>
-            <div>
-                <label class="label">Description</label>
-                <textarea v-model="form.description" class="input" rows="3" />
-            </div>
-            <div class="flex justify-end gap-2">
-                <button type="button" class="btn btn-light" @click="creating = false">Cancel</button>
-                <button class="btn btn-primary" :disabled="form.processing">Create</button>
-            </div>
+    <Modal v-if="modal === 'create'" title="Create a team" @close="modal = null">
+        <form id="team-form" class="space-y-4" @submit.prevent="form.post(route('teams.store'))">
+            <p class="text-sm text-muted">Bring people together to plan and track work. You'll be the team owner.</p>
+            <div><label class="label">Team name <span class="text-red-700">*</span></label><input v-model="form.name" class="input" required autofocus /><p class="error">{{ form.errors.name }}</p></div>
+            <div><label class="label">Description</label><textarea v-model="form.description" class="input" rows="3" /></div>
         </form>
+        <template #footer>
+            <button class="btn btn-subtle" @click="modal = null">Cancel</button>
+            <button class="btn btn-primary" form="team-form" :disabled="form.processing">Create</button>
+        </template>
+    </Modal>
+
+    <Modal v-if="modal === 'join'" title="Join a team" size="sm" @close="modal = null">
+        <form id="join-form" class="space-y-3" @submit.prevent="submitJoin">
+            <p class="text-sm text-muted">Enter the join code a team admin shared with you. They'll review your request.</p>
+            <input v-model="join.code" class="input h-10 text-center font-mono text-lg tracking-[0.3em] uppercase" maxlength="12" placeholder="ABCD1234" required autofocus />
+            <p class="error">{{ join.errors.code }}</p>
+        </form>
+        <template #footer>
+            <button class="btn btn-subtle" @click="modal = null">Cancel</button>
+            <button class="btn btn-primary" form="join-form" :disabled="join.processing">Send request</button>
+        </template>
     </Modal>
 </template>

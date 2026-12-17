@@ -5,5 +5,5 @@ defineProps({ status: Object });
 </script>
 
 <template>
-    <span v-if="status" class="badge" :class="CATEGORY[status.category]?.cls">{{ status.name }}</span>
+    <span v-if="status" class="lozenge" :class="CATEGORY[status.category]?.cls">{{ status.name }}</span>
 </template>

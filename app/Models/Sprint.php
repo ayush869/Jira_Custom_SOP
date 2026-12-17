@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Sprint extends Model
 {
-    protected $fillable = ['project_id', 'name', 'goal', 'status', 'start_date', 'end_date'];
+    protected $fillable = ['project_id', 'name', 'goal', 'status', 'start_date', 'end_date', 'committed_points', 'completed_points'];
 
     protected function casts(): array
     {

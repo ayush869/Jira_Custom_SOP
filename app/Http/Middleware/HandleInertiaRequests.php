@@ -24,6 +24,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
+                'open' => fn () => $request->session()->get('open'),
             ],
             'enums' => ['types' => Issue::TYPES, 'priorities' => Issue::PRIORITIES],
             'nav' => fn () => $user ? [

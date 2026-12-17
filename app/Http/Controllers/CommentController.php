@@ -12,13 +12,14 @@ class CommentController extends Controller
     public function store(Request $request, Issue $issue)
     {
         $this->role($issue->project->team);
-        $issue->comments()->create($request->validate(['body' => 'required|string|max:10000']) + ['user_id' => $request->user()->id]);
-        $issue->activities()->create(['user_id' => $request->user()->id, 'action' => 'commented']);
-        AppNotification::send(
-            $issue->comments()->pluck('user_id')->push($issue->assignee_id, $issue->reporter_id),
-            $request->user()->name." commented on {$issue->key}",
-            route('issues.show', $issue, false)
-        );
+        $user = $request->user();
+        $comment = $issue->comments()->create($request->validate(['body' => 'required|string|max:10000']) + ['user_id' => $user->id]);
+        $issue->activities()->create(['user_id' => $user->id, 'action' => 'commented']);
+
+        $mentioned = $issue->project->mentioned($comment->body);
+        $issue->watch($user->id, ...$mentioned);
+        AppNotification::send($mentioned, "{$user->name} mentioned you in {$issue->key}", $issue->url());
+        AppNotification::send($issue->watchers()->pluck('users.id')->diff($mentioned), "{$user->name} commented on {$issue->key}", $issue->url());
 
         return back();
     }
@@ -26,7 +27,10 @@ class CommentController extends Controller
     public function update(Request $request, Comment $comment)
     {
         abort_unless($comment->user_id === auth()->id(), 403);
+        $old = $comment->issue->project->mentioned($comment->body);
         $comment->update($request->validate(['body' => 'required|string|max:10000']));
+        $new = array_diff($comment->issue->project->mentioned($comment->body), $old);
+        AppNotification::send($new, auth()->user()->name." mentioned you in {$comment->issue->key}", $comment->issue->url());
 
         return back();
     }

@@ -17,12 +17,17 @@ class TeamController extends Controller
         $user = $request->user();
 
         return Inertia::render('Teams/Index', [
-            'teams' => $user->teams()->with('owner:id,name')->withCount(['members', 'projects'])->get(),
+            'teams' => $user->teams()->with('owner:id,name')->withCount(['members', 'projects'])
+                ->when($request->q, fn ($q, $v) => $q->where('teams.name', 'like', "%$v%"))
+                ->orderBy('teams.name')->paginate(9)->withQueryString(),
             'invitations' => TeamInvitation::with('team:id,name', 'sender:id,name')
                 ->where(['type' => 'invite', 'status' => 'pending'])
-                ->where(fn ($q) => $q->where('user_id', $user->id)->orWhere('email', $user->email))->latest()->get(),
+                ->where(fn ($q) => $q->where('user_id', $user->id)->orWhere('email', $user->email))
+                ->latest()->paginate(5, ['*'], 'inv_page')->withQueryString(),
             'requests' => TeamInvitation::with('team:id,name')
-                ->where(['type' => 'request', 'user_id' => $user->id])->latest()->limit(20)->get(),
+                ->where(['type' => 'request', 'user_id' => $user->id])
+                ->latest()->paginate(5, ['*'], 'req_page')->withQueryString(),
+            'filters' => (object) $request->only('q'),
         ]);
     }
 
@@ -48,10 +53,13 @@ class TeamController extends Controller
                 'join_code' => in_array($role, ['owner', 'admin']) ? $team->join_code : null,
             ],
             'role' => $role,
-            'members' => $team->members()->orderBy('name')->get(['users.id', 'name', 'email'])
-                ->map(fn ($u) => $u->only('id', 'name', 'email') + ['role' => $u->pivot->role, 'joined' => $u->pivot->created_at]),
-            'projects' => $team->projects()->with('lead:id,name')->withCount('issues')->get(),
-            'pending' => $team->invitations()->with('user:id,name', 'sender:id,name')->where('status', 'pending')->latest()->get(),
+            'members' => $team->members()->orderBy('name')
+                ->paginate(10, ['users.id', 'users.name', 'users.email'], 'members_page')->withQueryString()
+                ->through(fn ($u) => $u->only('id', 'name', 'email') + ['role' => $u->pivot->role, 'joined' => $u->pivot->created_at]),
+            'projects' => $team->projects()->with('lead:id,name')->withCount('issues')->orderBy('name')
+                ->paginate(6, ['*'], 'projects_page')->withQueryString(),
+            'pending' => $team->invitations()->with('user:id,name', 'sender:id,name')->where('status', 'pending')
+                ->latest()->paginate(5, ['*'], 'pending_page')->withQueryString(),
         ]);
     }
 

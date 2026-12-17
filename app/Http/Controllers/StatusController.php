@@ -14,6 +14,7 @@ class StatusController extends Controller
             'name' => 'required|string|max:50',
             'category' => 'required|in:'.implode(',', Status::CATEGORIES),
             'position' => 'sometimes|integer|min:0',
+            'wip_limit' => 'sometimes|nullable|integer|min:1|max:999',
         ];
     }
 
@@ -39,7 +40,7 @@ class StatusController extends Controller
         $this->role($project->team, true);
         $fallback = $project->statuses()->whereKeyNot($status->id)->first();
         abort_unless($fallback, 422, 'A project needs at least one status.');
-        $status->issues()->update(['status_id' => $fallback->id]);
+        $status->issues()->withTrashed()->update(['status_id' => $fallback->id]);
         $status->delete();
 
         return back()->with('success', "Status deleted. Its issues moved to {$fallback->name}.");

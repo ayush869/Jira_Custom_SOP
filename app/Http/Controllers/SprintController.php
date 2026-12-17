@@ -40,6 +40,7 @@ class SprintController extends Controller
         abort_if($sprint->project->sprints()->where('status', 'active')->exists(), 422, 'Another sprint is already active.');
         $sprint->update([
             'status' => 'active',
+            'committed_points' => $sprint->issues()->sum('story_points'),
             'start_date' => $sprint->start_date ?? now(),
             'end_date' => $sprint->end_date ?? now()->addWeeks(2),
         ]);
@@ -53,6 +54,7 @@ class SprintController extends Controller
         $target = $request->validate(['move_to' => 'nullable|integer'])['move_to'] ?? null;
         abort_if($target && ! $sprint->project->sprints()->whereKey($target)->where('status', 'planned')->exists(), 422, 'Invalid target sprint.');
 
+        $sprint->update(['completed_points' => $sprint->issues()->whereHas('status', fn ($q) => $q->where('category', 'done'))->sum('story_points')]);
         $sprint->issues()->whereHas('status', fn ($q) => $q->where('category', '!=', 'done'))
             ->get()->each(fn ($issue) => $issue->update(['sprint_id' => $target]));
         $sprint->update(['status' => 'completed', 'end_date' => now()]);

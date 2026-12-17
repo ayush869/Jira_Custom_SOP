@@ -8,7 +8,7 @@ class Status extends Model
 {
     public const CATEGORIES = ['todo', 'in_progress', 'done'];
 
-    protected $fillable = ['project_id', 'name', 'category', 'position'];
+    protected $fillable = ['project_id', 'name', 'category', 'position', 'wip_limit'];
 
     public function project()
     {

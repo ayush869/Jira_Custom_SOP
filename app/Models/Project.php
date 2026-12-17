@@ -47,4 +47,13 @@ class Project extends Model
         return $this->team->members()->orderBy('name')->get(['users.id', 'users.name', 'users.email'])
             ->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'role' => $u->pivot->role]);
     }
+
+    public function mentioned(?string $text): array
+    {
+        if (! str_contains((string) $text, '@')) {
+            return [];
+        }
+
+        return $this->members()->filter(fn ($m) => stripos($text, '@'.$m['name']) !== false)->pluck('id')->all();
+    }
 }

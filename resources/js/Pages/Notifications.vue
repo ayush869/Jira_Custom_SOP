@@ -1,5 +1,7 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
+import Icon from '@/Components/Icon.vue';
+import PageHeader from '@/Components/PageHeader.vue';
 import Pagination from '@/Components/Pagination.vue';
 import { ago } from '@/utils';
 
@@ -8,17 +10,20 @@ defineProps({ notifications: Object });
 
 <template>
     <Head title="Notifications" />
-    <div class="mb-6 flex items-center justify-between">
-        <h1 class="text-2xl font-semibold">Notifications</h1>
-        <Link :href="route('notifications.readAll')" method="post" as="button" class="btn btn-light" preserve-scroll>Mark all as read</Link>
+    <div class="mx-auto max-w-3xl">
+        <PageHeader title="Notifications">
+            <template #actions>
+                <Link :href="route('notifications.readAll')" method="post" as="button" class="btn btn-default" preserve-scroll><Icon name="check" size="14" />Mark all as read</Link>
+            </template>
+        </PageHeader>
+        <div class="card overflow-hidden">
+            <a v-for="n in notifications.data" :key="n.id" :href="route('notifications.open', n.id)" class="flex items-start gap-3 border-b border-line px-5 py-4 transition-colors last:border-0 hover:bg-hover">
+                <span class="mt-1.5 size-2 shrink-0 rounded-full" :class="n.read_at ? 'bg-transparent' : 'bg-brand'" />
+                <span class="flex-1" :class="n.read_at ? 'text-subtle' : 'font-medium'">{{ n.title }}</span>
+                <span class="shrink-0 text-xs text-muted">{{ ago(n.created_at) }}</span>
+            </a>
+            <p v-if="!notifications.data.length" class="empty">You're all caught up.</p>
+        </div>
+        <Pagination :data="notifications" />
     </div>
-    <div class="card divide-y divide-slate-100">
-        <a v-for="n in notifications.data" :key="n.id" :href="route('notifications.open', n.id)" class="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
-            <span class="h-2 w-2 shrink-0 rounded-full" :class="n.read_at ? 'bg-transparent' : 'bg-blue-600'" />
-            <span class="flex-1" :class="{ 'font-medium': !n.read_at }">{{ n.title }}</span>
-            <span class="text-xs text-slate-400">{{ ago(n.created_at) }}</span>
-        </a>
-        <p v-if="!notifications.data.length" class="p-8 text-center text-sm text-slate-500">You're all caught up.</p>
-    </div>
-    <div class="mt-4"><Pagination :links="notifications.links" /></div>
 </template>

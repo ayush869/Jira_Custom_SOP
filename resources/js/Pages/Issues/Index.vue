@@ -1,66 +1,73 @@
 <script setup>
-import { reactive, watch } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { computed, reactive, watch } from 'vue';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import Avatar from '@/Components/Avatar.vue';
+import Icon from '@/Components/Icon.vue';
+import PageHeader from '@/Components/PageHeader.vue';
 import Pagination from '@/Components/Pagination.vue';
 import PriorityIcon from '@/Components/PriorityIcon.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import TypeIcon from '@/Components/TypeIcon.vue';
-import { CATEGORY, TYPES, fmtDate, isOverdue } from '@/utils';
+import { CATEGORY, TYPES, clean, debounce, fmtDate, isOverdue, openIssue } from '@/utils';
 
-const props = defineProps({ issues: Object, filters: Object, users: Array });
+const props = defineProps({ issues: Object, filters: Object, users: Array, project: Object, role: String });
 const page = usePage();
-const f = reactive({ q: '', project_id: '', type: '', priority: '', category: '', assignee: '', sort: '', ...props.filters });
-let timer;
-watch(f, () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => router.get(route('issues.index'), Object.fromEntries(Object.entries(f).filter(([, v]) => v)), { preserveState: true, replace: true }), 300);
-});
-const reset = () => Object.keys(f).forEach((k) => (f[k] = ''));
+const blank = { q: '', project_id: '', type: '', priority: '', category: '', assignee: '', sort: '' };
+const f = reactive({ ...blank, ...props.filters });
+const url = computed(() => (props.project ? route('projects.issues', props.project.id) : route('issues.index')));
+const active = computed(() => Object.entries(f).some(([k, v]) => v && k !== 'sort' && !(props.project && k === 'project_id')));
+
+watch(f, debounce(() => {
+    const params = clean({ ...f });
+    if (props.project) delete params.project_id;
+    router.get(url.value, params, { preserveState: true, preserveScroll: true, replace: true });
+}));
+const reset = () => Object.assign(f, blank, props.project ? { project_id: String(props.project.id) } : {});
+const crumbs = computed(() => (props.project ? [['Projects', route('projects.index')], [props.project.name, route('projects.board', props.project.id)]] : []));
 </script>
 
 <template>
     <Head title="Issues" />
-    <h1 class="mb-4 text-2xl font-semibold">Issues</h1>
-
-    <div class="card mb-4 grid grid-cols-2 gap-2 p-3 md:grid-cols-4 xl:grid-cols-8">
-        <input v-model="f.q" class="input col-span-2" placeholder="Search title or key" />
-        <select v-model="f.project_id" class="input"><option value="">All projects</option><option v-for="p in page.props.nav.projects" :key="p.id" :value="String(p.id)">{{ p.name }}</option></select>
-        <select v-model="f.type" class="input"><option value="">All types</option><option v-for="(t, k) in TYPES" :key="k" :value="k">{{ t.label }}</option></select>
-        <select v-model="f.priority" class="input capitalize"><option value="">All priorities</option><option v-for="p in page.props.enums.priorities" :key="p" :value="p">{{ p }}</option></select>
-        <select v-model="f.category" class="input"><option value="">Any status</option><option v-for="(c, k) in CATEGORY" :key="k" :value="k">{{ c.label }}</option></select>
-        <select v-model="f.assignee" class="input">
-            <option value="">Any assignee</option><option value="me">Me</option><option value="none">Unassigned</option>
+    <PageHeader :title="project ? 'Issues' : 'All issues'" :crumbs="crumbs">
+        <div class="relative w-56">
+            <Icon name="search" size="14" class="pointer-events-none absolute top-2.5 left-2.5 text-muted" />
+            <input v-model="f.q" class="input pl-8" placeholder="Search issues" />
+        </div>
+        <select v-if="!project" v-model="f.project_id" class="input w-auto"><option value="">Project: All</option><option v-for="p in page.props.nav.projects" :key="p.id" :value="String(p.id)">{{ p.name }}</option></select>
+        <select v-model="f.type" class="input w-auto"><option value="">Type: All</option><option v-for="(t, k) in TYPES" :key="k" :value="k">{{ t }}</option></select>
+        <select v-model="f.category" class="input w-auto"><option value="">Status: All</option><option v-for="(c, k) in CATEGORY" :key="k" :value="k">{{ c.label }}</option></select>
+        <select v-model="f.assignee" class="input w-auto">
+            <option value="">Assignee: All</option><option value="me">Current user</option><option value="none">Unassigned</option>
             <option v-for="u in users" :key="u.id" :value="String(u.id)">{{ u.name }}</option>
         </select>
-        <div class="flex gap-2">
-            <select v-model="f.sort" class="input"><option value="">Updated</option><option value="created_at">Created</option><option value="due_date">Due date</option></select>
-            <button class="btn btn-light" title="Clear filters" @click="reset">✕</button>
-        </div>
-    </div>
+        <select v-model="f.priority" class="input w-auto capitalize"><option value="">Priority: All</option><option v-for="p in page.props.enums.priorities" :key="p" :value="p">{{ p }}</option></select>
+        <button v-if="active" class="btn btn-subtle" @click="reset">Clear filters</button>
+        <select v-model="f.sort" class="input ml-auto w-auto"><option value="">Sort: Updated</option><option value="created_at">Sort: Created</option><option value="due_date">Sort: Due date</option></select>
+    </PageHeader>
 
-    <div class="card overflow-x-auto">
-        <table class="w-full text-sm">
-            <thead class="border-b border-slate-200 text-left text-xs text-slate-500 uppercase">
-                <tr><th class="px-3 py-3">Key</th><th class="px-3">Summary</th><th class="px-3">Status</th><th class="px-3">P</th><th class="px-3">Assignee</th><th class="px-3">Reporter</th><th class="px-3">Due</th><th class="px-3">Updated</th></tr>
+    <div class="overflow-x-auto">
+        <table class="table">
+            <thead>
+                <tr><th class="w-8">Type</th><th>Key</th><th>Summary</th><th>Assignee</th><th>Reporter</th><th>P</th><th>Status</th><th>Due</th><th>Updated</th></tr>
             </thead>
             <tbody>
-                <tr v-for="i in issues.data" :key="i.id" class="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                    <td class="px-3 py-2.5 whitespace-nowrap"><span class="flex items-center gap-2"><TypeIcon :type="i.type" /><Link :href="route('issues.show', i.id)" class="link">{{ i.key }}</Link></span></td>
-                    <td class="max-w-md truncate px-3"><Link :href="route('issues.show', i.id)" class="hover:text-blue-600">{{ i.title }}</Link></td>
-                    <td class="px-3"><StatusBadge :status="i.status" /></td>
-                    <td class="px-3"><PriorityIcon :priority="i.priority" /></td>
-                    <td class="px-3 whitespace-nowrap"><span class="flex items-center gap-2"><Avatar :user="i.assignee" size="h-6 w-6 text-[10px]" />{{ i.assignee?.name ?? 'Unassigned' }}</span></td>
-                    <td class="px-3 whitespace-nowrap">{{ i.reporter?.name }}</td>
-                    <td class="px-3 whitespace-nowrap" :class="{ 'font-semibold text-red-600': isOverdue(i) }">{{ i.due_date ? fmtDate(i.due_date) : '' }}</td>
-                    <td class="px-3 whitespace-nowrap text-slate-500">{{ fmtDate(i.updated_at) }}</td>
+                <tr v-for="i in issues.data" :key="i.id" class="cursor-pointer" @click="openIssue(i.id)">
+                    <td><TypeIcon :type="i.type" /></td>
+                    <td class="whitespace-nowrap text-brand">{{ i.key }}</td>
+                    <td class="max-w-md"><span class="line-clamp-1">{{ i.title }}</span><span v-if="!project" class="text-xs text-muted">{{ i.project.name }}</span></td>
+                    <td class="whitespace-nowrap"><span class="flex items-center gap-2"><Avatar :user="i.assignee" />{{ i.assignee?.name ?? 'Unassigned' }}</span></td>
+                    <td class="whitespace-nowrap"><span class="flex items-center gap-2"><Avatar :user="i.reporter" />{{ i.reporter?.name }}</span></td>
+                    <td><PriorityIcon :priority="i.priority" /></td>
+                    <td><StatusBadge :status="i.status" /></td>
+                    <td class="whitespace-nowrap" :class="isOverdue(i) ? 'font-semibold text-red-700' : 'text-subtle'">{{ fmtDate(i.due_date) }}</td>
+                    <td class="whitespace-nowrap text-subtle">{{ fmtDate(i.updated_at) }}</td>
                 </tr>
             </tbody>
         </table>
-        <p v-if="!issues.data.length" class="p-10 text-center text-sm text-slate-500">No issues match these filters.</p>
+        <div v-if="!issues.data.length" class="empty">
+            <p class="text-base font-medium text-ink">No issues were found</p>
+            <p class="mt-1">Try adjusting your search or filters.</p>
+        </div>
     </div>
-    <div class="mt-4 flex items-center justify-between text-sm text-slate-500">
-        <span>{{ issues.total }} issues</span>
-        <Pagination :links="issues.links" />
-    </div>
+    <Pagination :data="issues" />
 </template>

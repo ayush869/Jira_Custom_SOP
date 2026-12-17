@@ -6,6 +6,7 @@ use App\Models\TeamInvitation;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Password;
 use Inertia\Inertia;
 
 class AuthController extends Controller
@@ -45,6 +46,34 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->route('dashboard');
+    }
+
+    public function forgotForm()
+    {
+        return Inertia::render('Auth/ForgotPassword', ['status' => session('status')]);
+    }
+
+    public function sendResetLink(Request $request)
+    {
+        $request->validate(['email' => 'required|email']);
+        Password::sendResetLink($request->only('email'));
+
+        return back()->with('status', 'If that email has an account, we sent a password reset link to it.');
+    }
+
+    public function resetForm(Request $request, string $token)
+    {
+        return Inertia::render('Auth/ResetPassword', ['token' => $token, 'email' => $request->email]);
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $data = $request->validate(['token' => 'required', 'email' => 'required|email', 'password' => 'required|min:8|confirmed']);
+        $status = Password::reset($data, fn (User $user, string $password) => $user->forceFill(['password' => $password, 'remember_token' => null])->save());
+
+        return $status === Password::PASSWORD_RESET
+            ? redirect()->route('login')->with('success', 'Password reset. You can log in now.')
+            : back()->withErrors(['email' => __($status)]);
     }
 
     public function logout(Request $request)

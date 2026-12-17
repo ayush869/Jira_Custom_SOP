@@ -16,8 +16,11 @@ class ProjectController extends Controller
 
         return Inertia::render('Projects/Index', [
             'projects' => Project::with('team:id,name', 'lead:id,name')->withCount('issues')
-                ->whereIn('id', $user->projectIds())->orderBy('name')->get(),
+                ->whereIn('id', $user->projectIds())
+                ->when($request->q, fn ($q, $v) => $q->where(fn ($w) => $w->where('name', 'like', "%$v%")->orWhere('key', 'like', "%$v%")))
+                ->orderBy('name')->paginate(12)->withQueryString(),
             'teams' => $user->teams()->wherePivotIn('role', ['owner', 'admin'])->get(['teams.id', 'teams.name']),
+            'filters' => (object) $request->only('q'),
         ]);
     }
 
@@ -40,7 +43,8 @@ class ProjectController extends Controller
     {
         $base = $this->base($project);
         $sprint = $project->sprints()->where('status', 'active')->first();
-        $issues = $project->issues()->with('assignee:id,name')->withCount('children')
+        $issues = $project->issues()->with('assignee:id,name')->withCount(['children', 'inwardLinks as blockers_count' => fn ($q) => $q->where('type', 'blocks')
+            ->whereHas('source', fn ($s) => $s->whereHas('status', fn ($st) => $st->where('category', '!=', 'done')))])
             ->when($sprint, fn ($q) => $q->where('sprint_id', $sprint->id))
             ->where('type', '!=', 'epic')->orderBy('position')->get();
 
@@ -54,7 +58,8 @@ class ProjectController extends Controller
         return Inertia::render('Projects/Backlog', $this->base($project) + [
             'sprints' => $project->sprints()->where('status', '!=', 'completed')->orderBy('status')->orderBy('id')
                 ->with(['issues' => fn ($q) => $q->with($with)->orderBy('position')])->get(),
-            'backlog' => $project->issues()->with($with)->whereNull('sprint_id')->where('type', '!=', 'epic')->orderBy('position')->get(),
+            'backlog' => $project->issues()->with($with)->whereNull('sprint_id')->where('type', '!=', 'epic')
+                ->orderBy('position')->paginate(20, ['*'], 'backlog_page')->withQueryString(),
             'epics' => $project->issues()->with('status:id,category')->withCount('children')->where('type', 'epic')->get(),
         ]);
     }
@@ -63,6 +68,8 @@ class ProjectController extends Controller
     {
         $base = $this->base($project);
         $base['statuses'] = $project->statuses()->withCount('issues')->get();
+        $base['trash'] = $project->issues()->onlyTrashed()->with('reporter:id,name')->latest('deleted_at')
+            ->paginate(10, ['id', 'key', 'title', 'type', 'reporter_id', 'deleted_at'], 'trash_page')->withQueryString();
 
         return Inertia::render('Projects/Settings', $base);
     }
